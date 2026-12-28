@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Layout Shift</title>
+    <style>
+      /* 결과가 추가될 때 아래 내용이 밀리지 않도록 높이 고정 */
+      .result {
+        height: 8em;
+        overflow: auto;
+      }
+    </style>
+    <script src="./main.js" defer></script>
+  </head>
+  <body>
+    <pre class="result"></pre>
+    <div class="content">
+      <p>첫 번째 문단</p>
+      <p>두 번째 문단</p>
+      <p>세 번째 문단</p>
+    </div>
+  </body>
+</html>
