@@ -20,48 +20,45 @@
 const fetchBtn = document.querySelector("button.show");
 const cancelBtn = document.querySelector("button.cancel");
 
-const controller = new AbortController();
+const result = document.querySelector(".result");
 
+const MAX_ATTEMPTS = 5;
 // 현재 fetch delay 는 5초이므로,
-// 테스트 시 5000 미만으로 설정할 것
+// 시간 초과를 테스트할 때 5000 미만으로 설정할 것
+const TIMEOUT_MS = 10_000;
 
-// const timeoutId = setTimeout(() => {
-//   controller.abort();
-// }, 10_000);
-const timeoutSignal = AbortSignal.timeout(10_000);
-
-// 사용자가 취소 버튼을 클릭하거나 일정 시간이 지나면 중단
-const combinedSignal = AbortSignal.any([controller.signal, timeoutSignal]);
+let controller;
 
 const fetchMyData = async () => {
-  const tryFetch = async (retries) => {
+  // 중단된 signal 은 다시 사용할 수 없으므로 요청할 때마다 생성
+  controller = new AbortController();
+  // 사용자가 취소 버튼을 클릭하거나 일정 시간이 지나면 중단
+  const signal = AbortSignal.any([
+    controller.signal,
+    AbortSignal.timeout(TIMEOUT_MS),
+  ]);
+
+  for (let attempt = 1; ; attempt += 1) {
     try {
-      const response = await fetch("https://httpbin.org/delay/5", {
-        headers: { "Content-Type": "application/json" },
-        signal: combinedSignal,
-      });
-      if (response.ok) {
-        // clearTimeout(timeoutId);
-        return response.json();
-      }
+      const response = await fetch("https://httpbin.org/delay/5", { signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
     } catch (err) {
-      if (err.name === "AbortError") {
-        console.error("Fetch canceled:", err);
-        throw err;
-      }
-      if (retries === 1 || retries < 1) {
-        console.error("Unknown error occurred when fetching:", err);
-        throw err;
-      }
-      return await tryFetch(retries - 1);
+      if (signal.aborted || attempt === MAX_ATTEMPTS) throw err;
     }
-  };
-  return await tryFetch(5);
+  }
 };
 
 fetchBtn.addEventListener("click", async () => {
-  console.info("Fetch started...");
-  const data = await fetchMyData();
-  if (data) console.log(data);
+  fetchBtn.disabled = true;
+  result.textContent = "Fetch started...";
+  try {
+    result.textContent = JSON.stringify(await fetchMyData(), null, 2);
+  } catch (err) {
+    result.textContent =
+      err.name === "AbortError" ? `Fetch canceled: ${err}` : `Fetch failed: ${err}`;
+  } finally {
+    fetchBtn.disabled = false;
+  }
 });
-cancelBtn.addEventListener("click", () => controller.abort());
+cancelBtn.addEventListener("click", () => controller?.abort());
