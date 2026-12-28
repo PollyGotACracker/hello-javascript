@@ -21,7 +21,7 @@
           numbers.add(Math.floor(Math.random() * max) + 1);
         }
 
-        console.log(numbers.values());
+        document.body.append([...numbers].join(", "));
       };
 
       getRandomNumber(count, maxNumber);
